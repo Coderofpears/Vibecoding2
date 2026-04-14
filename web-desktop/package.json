@@ -1,0 +1,15 @@
+{
+  "name": "vibecode-web-desktop",
+  "version": "1.0.0",
+  "description": "VibeCode OS Web Desktop Interface",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.18.2",
+    "socket.io": "^4.6.1",
+    "ws": "^8.14.2",
+    "uuid": "^9.0.0"
+  }
+}

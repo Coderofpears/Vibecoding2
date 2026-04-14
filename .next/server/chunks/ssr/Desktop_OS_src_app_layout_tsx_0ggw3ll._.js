@@ -1,0 +1,3 @@
+module.exports=[67695,a=>{"use strict";var b=a.i(40439);a.s(["default",0,function({children:a}){return(0,b.jsx)("html",{lang:"en",className:"h-full antialiased","data-theme":"dark","data-accent":"blue",children:(0,b.jsx)("body",{className:"h-full",children:a})})},"metadata",0,{title:"VibeCode OS",description:"Browser-based operating system with real Linux kernel"}])},13011,a=>{a.n(a.i(67695))}];
+
+//# sourceMappingURL=Desktop_OS_src_app_layout_tsx_0ggw3ll._.js.map

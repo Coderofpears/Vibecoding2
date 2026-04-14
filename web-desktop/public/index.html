@@ -1,0 +1,1596 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VibeCode OS</title>
+  <style>
+    :root {
+      --bg: #202020;
+      --surface: #2d2d2d;
+      --surface-hover: #383838;
+      --text: #ffffff;
+      --text-secondary: #a0a0a0;
+      --accent: #60cdff;
+      --accent-hover: #8fd6ff;
+      --border: #404040;
+      --danger: #f85149;
+      --success: #3fb950;
+      --warning: #d29922;
+    }
+    
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      overflow: hidden;
+      height: 100vh;
+      width: 100vw;
+    }
+    
+    /* ===== BOOT SEQUENCE ===== */
+    #boot-screen {
+      position: fixed;
+      inset: 0;
+      background: #000;
+      font-family: 'JetBrains Mono', 'Fira Code', monospace;
+      padding: 20px;
+      z-index: 9999;
+      font-size: 13px;
+      line-height: 1.6;
+    }
+    
+    .boot-line { color: #0f0; }
+    .boot-line.error { color: #f00; }
+    .boot-line.system { color: #44f; }
+    .boot-line.ok { color: #0f0; }
+    .boot-line.warn { color: #ff0; }
+    .boot-line.white { color: #fff; }
+    
+    /* ===== LOGIN SCREEN ===== */
+    #login-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 9998;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      background: var(--bg);
+    }
+    
+    #login-screen.show { display: flex; }
+    
+    .login-card {
+      background: var(--surface);
+      padding: 40px;
+      border-radius: 12px;
+      width: 320px;
+      text-align: center;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+    }
+    
+    .login-avatar {
+      width: 80px;
+      height: 80px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: #fff;
+      font-size: 32px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 20px;
+    }
+    
+    .login-input {
+      width: 100%;
+      padding: 12px;
+      margin: 8px 0;
+      background: var(--surface-hover);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: var(--text);
+      font-size: 14px;
+    }
+    
+    .login-input:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+    
+    .login-btn {
+      width: 100%;
+      padding: 12px;
+      margin-top: 16px;
+      background: var(--accent);
+      border: none;
+      border-radius: 6px;
+      color: #fff;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    
+    .login-btn:hover { background: var(--accent-hover); }
+    
+    .login-error {
+      color: var(--danger);
+      font-size: 12px;
+      margin-top: 8px;
+    }
+    
+    .login-time {
+      position: absolute;
+      top: 40px;
+      left: 50%;
+      transform: translateX(-50%);
+      text-align: center;
+    }
+    
+    .login-time .time { font-size: 32px; }
+    .login-time .date { font-size: 14px; color: var(--text-secondary); }
+    
+    /* ===== DESKTOP ===== */
+    #desktop {
+      height: calc(100vh - 48px);
+      width: 100%;
+      position: relative;
+      overflow: hidden;
+    }
+    
+    .desktop-icon {
+      position: absolute;
+      width: 72px;
+      padding: 8px;
+      text-align: center;
+      cursor: pointer;
+      border-radius: 6px;
+      transition: background 0.15s;
+    }
+    
+    .desktop-icon:hover { background: rgba(255,255,255,0.1); }
+    .desktop-icon.selected { background: rgba(96, 205, 255, 0.2); }
+    
+    .desktop-icon .icon { font-size: 36px; margin-bottom: 4px; }
+    .desktop-icon .label { font-size: 11px; color: #fff; text-shadow: 1px 1px 2px rgba(0,0,0,0.8); }
+    
+    /* ===== TASKBAR ===== */
+    #taskbar {
+      height: 48px;
+      background: rgba(35, 35, 35, 0.95);
+      backdrop-filter: blur(20px);
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 8px;
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 100;
+    }
+    
+    .taskbar-btn {
+      width: 44px;
+      height: 44px;
+      border: none;
+      background: transparent;
+      font-size: 20px;
+      cursor: pointer;
+      border-radius: 6px;
+      transition: background 0.15s;
+    }
+    
+    .taskbar-btn:hover { background: rgba(255,255,255,0.1); }
+    
+    .taskbar-app {
+      position: relative;
+      width: 44px;
+      height: 44px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      border-radius: 6px;
+      font-size: 20px;
+    }
+    
+    .taskbar-app:hover { background: rgba(255,255,255,0.1); }
+    .taskbar-app.active { background: rgba(96, 205, 255, 0.15); }
+    .taskbar-app .dot {
+      position: absolute;
+      bottom: 4px;
+      width: 6px;
+      height: 3px;
+      background: var(--accent);
+      border-radius: 2px;
+    }
+    .taskbar-app.open .dot { background: var(--text-secondary); }
+    
+    /* ===== START MENU ===== */
+    #start-menu {
+      display: none;
+      position: fixed;
+      bottom: 56px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 540px;
+      max-height: 440px;
+      background: rgba(35, 35, 35, 0.98);
+      backdrop-filter: blur(20px);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      z-index: 200;
+    }
+    
+    #start-menu.show { display: block; }
+    
+    .start-search {
+      padding: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+    
+    .start-search input {
+      width: 100%;
+      padding: 10px 14px;
+      background: var(--surface-hover);
+      border: none;
+      border-radius: 6px;
+      color: var(--text);
+      font-size: 14px;
+    }
+    
+    .start-search input:focus { outline: none; }
+    
+    .start-search input::placeholder { color: var(--text-secondary); }
+    
+    .start-apps {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 4px;
+      padding: 12px;
+      max-height: 300px;
+      overflow-y: auto;
+    }
+    
+    .start-app {
+      padding: 12px 8px;
+      text-align: center;
+      cursor: pointer;
+      border-radius: 6px;
+      transition: background 0.15s;
+    }
+    
+    .start-app:hover { background: var(--surface-hover); }
+    .start-app:active { background: rgba(96, 205, 255, 0.2); }
+    
+    .start-app .icon { font-size: 26px; margin-bottom: 4px; }
+    .start-app .label { font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    
+    .start-footer {
+      padding: 12px 16px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    
+    .start-user {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    
+    .start-user-avatar {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+    }
+    
+    .start-actions button {
+      width: 32px;
+      height: 32px;
+      border: none;
+      background: transparent;
+      font-size: 16px;
+      cursor: pointer;
+      border-radius: 4px;
+    }
+    
+    .start-actions button:hover { background: var(--surface-hover); }
+    
+    /* ===== WINDOWS ===== */
+    .window {
+      position: absolute;
+      background: var(--surface);
+      border-radius: 8px;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+      display: flex;
+      flex-direction: column;
+      min-width: 280px;
+      min-height: 180px;
+      overflow: hidden;
+    }
+    
+    .window.minimized { display: none; }
+    
+    .window.maximized {
+      top: 0 !important;
+      left: 0 !important;
+      width: 100% !important;
+      height: calc(100vh - 48px) !important;
+      border-radius: 0;
+    }
+    
+    .window-titlebar {
+      height: 36px;
+      background: var(--surface-hover);
+      display: flex;
+      align-items: center;
+      padding: 0 8px;
+      cursor: default;
+      user-select: none;
+    }
+    
+    .window-title { flex: 1; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .window-title .icon { margin-right: 6px; }
+    
+    .window-controls { display: flex; gap: 2px; }
+    
+    .window-btn {
+      width: 28px;
+      height: 28px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      border-radius: 4px;
+      color: var(--text);
+      font-size: 12px;
+    }
+    
+    .window-btn:hover { background: rgba(255,255,255,0.1); }
+    .window-btn.close:hover { background: var(--danger); color: #fff; }
+    
+    .window-content {
+      flex: 1;
+      overflow: auto;
+      background: var(--surface);
+    }
+    
+    /* ===== TERMINAL ===== */
+    .terminal {
+      background: #1e1e2e;
+      color: #cdd6f4;
+      font-family: 'JetBrains Mono', 'Fira Code', monospace;
+      font-size: 13px;
+      padding: 12px;
+      height: 100%;
+      overflow-y: auto;
+    }
+    
+    .terminal pre { white-space: pre-wrap; margin: 0; }
+    .terminal .prompt-user { color: #a6e3a1; }
+    .terminal .prompt-path { color: #89b4fa; }
+    .terminal .prompt-char { color: #cdd6f4; }
+    
+    .terminal-input {
+      display: flex;
+      align-items: center;
+      margin-top: 4px;
+    }
+    
+    .terminal-input input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      color: #cdd6f4;
+      font-family: inherit;
+      font-size: inherit;
+      outline: none;
+      margin-left: 4px;
+    }
+    
+    .terminal-output { margin-bottom: 4px; }
+    
+    /* ===== FILE EXPLORER ===== */
+    .file-toolbar {
+      padding: 8px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      gap: 4px;
+    }
+    
+    .file-toolbar button {
+      padding: 4px 8px;
+      background: transparent;
+      border: none;
+      color: var(--text);
+      cursor: pointer;
+      border-radius: 4px;
+      font-size: 14px;
+    }
+    
+    .file-toolbar button:hover { background: var(--surface-hover); }
+    
+    .file-path {
+      padding: 8px;
+      font-size: 12px;
+      color: var(--text-secondary);
+      border-bottom: 1px solid var(--border);
+    }
+    
+    .file-sidebar {
+      width: 160px;
+      border-right: 1px solid var(--border);
+      padding: 8px;
+      overflow-y: auto;
+    }
+    
+    .file-sidebar-section { margin-bottom: 16px; }
+    .file-sidebar-section-title {
+      font-size: 11px;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+    
+    .file-sidebar-item {
+      padding: 6px 8px;
+      cursor: pointer;
+      border-radius: 4px;
+      font-size: 13px;
+    }
+    
+    .file-sidebar-item:hover { background: var(--surface-hover); }
+    .file-sidebar-item.active { background: var(--accent-light); color: var(--accent); }
+    .file-sidebar-item .icon { margin-right: 6px; }
+    
+    .file-main {
+      flex: 1;
+      padding: 8px;
+      overflow-y: auto;
+    }
+    
+    .file-item {
+      display: flex;
+      align-items: center;
+      padding: 8px;
+      cursor: pointer;
+      border-radius: 4px;
+    }
+    
+    .file-item:hover { background: var(--surface-hover); }
+    .file-item .icon { margin-right: 8px; width: 24px; text-align: center; }
+    .file-item .name { flex: 1; }
+    .file-item .size { font-size: 12px; color: var(--text-secondary); width: 60px; }
+    .file-item .date { font-size: 12px; color: var(--text-secondary); width: 100px; }
+    
+    /* ===== CALCULATOR ===== */
+    .calc-display {
+      padding: 20px;
+      text-align: right;
+      font-size: 36px;
+      font-family: 'JetBrains Mono', monospace;
+      background: var(--surface-hover);
+      border-radius: 8px;
+      margin-bottom: 12px;
+    }
+    
+    .calc-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+    
+    .calc-btn {
+      padding: 16px;
+      font-size: 18px;
+      border: none;
+      background: var(--surface-hover);
+      color: var(--text);
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    
+    .calc-btn:hover { background: rgba(255,255,255,0.1); }
+    .calc-btn:active { background: rgba(255,255,255,0.2); }
+    .calc-btn.operator { background: var(--accent); color: #fff; }
+    .calc-btn.operator:hover { background: var(--accent-hover); }
+    
+    /* ===== SETTINGS ===== */
+    .settings { display: flex; height: 100%; }
+    
+    .settings-tabs {
+      width: 140px;
+      border-right: 1px solid var(--border);
+      padding: 8px;
+    }
+    
+    .settings-tab {
+      padding: 8px 12px;
+      cursor: pointer;
+      border-radius: 6px;
+      font-size: 13px;
+      margin-bottom: 2px;
+    }
+    
+    .settings-tab:hover { background: var(--surface-hover); }
+    .settings-tab.active { background: var(--accent); color: #fff; }
+    
+    .settings-content {
+      flex: 1;
+      padding: 20px;
+      overflow-y: auto;
+    }
+    
+    .settings-section { margin-bottom: 24px; }
+    
+    .settings-section-title {
+      font-size: 16px;
+      font-weight: 600;
+      margin-bottom: 12px;
+    }
+    
+    .settings-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    
+    .settings-row:last-child { border: none; }
+    
+    .settings-label { font-size: 14px; }
+    .settings-value { font-size: 14px; color: var(--text-secondary); }
+    
+    .settings-btn {
+      padding: 8px 16px;
+      background: var(--surface-hover);
+      border: none;
+      color: var(--text);
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 13px;
+    }
+    
+    .settings-btn:hover { background: rgba(255,255,255,0.1); }
+    .settings-btn.primary { background: var(--accent); color: #fff; }
+    .settings-btn.primary:hover { background: var(--accent-hover); }
+    .settings-btn.danger { background: var(--danger); color: #fff; }
+    
+    .accent-colors {
+      display: flex;
+      gap: 8px;
+    }
+    
+    .accent-color {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      cursor: pointer;
+      border: 2px solid transparent;
+    }
+    
+    .accent-color.active { border-color: var(--text); }
+    
+    .wallpaper-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+    }
+    
+    .wallpaper-option {
+      width: 100%;
+      height: 60px;
+      border-radius: 6px;
+      cursor: pointer;
+      border: 2px solid transparent;
+    }
+    
+    .wallpaper-option.active { border-color: var(--accent); }
+    
+    /* ===== TASK MANAGER ===== */
+    .tm-tabs {
+      display: flex;
+      border-bottom: 1px solid var(--border);
+      padding: 0 8px;
+    }
+    
+    .tm-tab {
+      padding: 10px 16px;
+      cursor: pointer;
+      font-size: 13px;
+      border-bottom: 2px solid transparent;
+    }
+    
+    .tm-tab.active { border-color: var(--accent); color: var(--accent); }
+    
+    .tm-table {
+      width: 100%;
+      font-size: 12px;
+    }
+    
+    .tm-table th, .tm-table td {
+      padding: 8px 12px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+    }
+    
+    .tm-table th {
+      background: var(--surface-hover);
+      font-weight: 600;
+    }
+    
+    .tm-bar {
+      height: 8px;
+      background: var(--surface-hover);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+    
+    .tm-bar-fill {
+      height: 100%;
+      background: var(--accent);
+      border-radius: 4px;
+    }
+    
+    /* ===== ASSISTANT ===== */
+    .assistant-messages {
+      flex: 1;
+      padding: 16px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    
+    .assistant-message {
+      padding: 12px;
+      border-radius: 12px;
+      max-width: 85%;
+    }
+    
+    .assistant-message.user {
+      align-self: flex-end;
+      background: var(--accent);
+      color: #fff;
+    }
+    
+    .assistant-message.assistant {
+      align-self: flex-start;
+      background: var(--surface-hover);
+    }
+    
+    .assistant-input {
+      padding: 12px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      gap: 8px;
+    }
+    
+    .assistant-input input {
+      flex: 1;
+      padding: 10px 14px;
+      background: var(--surface-hover);
+      border: none;
+      border-radius: 6px;
+      color: var(--text);
+    }
+    
+    .assistant-input input:focus { outline: none; }
+    
+    .assistant-input button {
+      padding: 10px 20px;
+      background: var(--accent);
+      border: none;
+      border-radius: 6px;
+      color: #fff;
+      cursor: pointer;
+    }
+    
+    .assistant-input button:hover { background: var(--accent-hover); }
+    
+    .typing-indicator {
+      display: flex;
+      gap: 4px;
+      padding: 12px;
+    }
+    
+    .typing-indicator span {
+      width: 8px;
+      height: 8px;
+      background: var(--text-secondary);
+      border-radius: 50%;
+      animation: bounce 1.4s infinite ease-in-out;
+    }
+    
+    .typing-indicator span:nth-child(1) { animation-delay: -0.32s; }
+    .typing-indicator span:nth-child(2) { animation-delay: -0.16s; }
+    
+    @keyframes bounce {
+      0%, 80%, 100% { transform: scale(0); }
+      40% { transform: scale(1); }
+    }
+    
+    /* ===== VIBE CODER ===== */
+    .vibe-input {
+      width: 100%;
+      height: 80px;
+      padding: 12px;
+      background: var(--surface-hover);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-size: 14px;
+      resize: none;
+    }
+    
+    .vibe-input:focus { outline: none; border-color: var(--accent); }
+    
+    .vibe-templates {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+    
+    .vibe-template {
+      padding: 8px 14px;
+      background: var(--surface-hover);
+      border: none;
+      border-radius: 6px;
+      color: var(--text);
+      cursor: pointer;
+      font-size: 12px;
+    }
+    
+    .vibe-template:hover { background: rgba(255,255,255,0.15); }
+    
+    .vibe-generate {
+      padding: 12px 24px;
+      background: var(--accent);
+      border: none;
+      border-radius: 6px;
+      color: #fff;
+      font-size: 14px;
+      cursor: pointer;
+      margin-top: 12px;
+    }
+    
+    .vibe-generate:hover { background: var(--accent-hover); }
+    .vibe-generate:disabled { opacity: 0.5; cursor: not-allowed; }
+    
+    .vibe-output {
+      padding: 12px;
+      background: #1e1e2e;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      border-radius: 8px;
+      max-height: 200px;
+      overflow: auto;
+    }
+    
+    /* ===== CONTEXT MENU ===== */
+    #context-menu {
+      display: none;
+      position: fixed;
+      min-width: 180px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 4px 0;
+      z-index: 300;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.3);
+    }
+    
+    #context-menu.show { display: block; }
+    
+    .context-item {
+      padding: 8px 14px;
+      cursor: pointer;
+      font-size: 13px;
+    }
+    
+    .context-item:hover { background: var(--surface-hover); }
+    
+    .context-separator {
+      height: 1px;
+      background: var(--border);
+      margin: 4px 0;
+    }
+    
+    /* ===== SCROLLBAR ===== */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: var(--surface); }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--text-secondary); }
+  </style>
+</head>
+<body>
+  <!-- Boot Screen -->
+  <div id="boot-screen"></div>
+  
+  <!-- Login Screen -->
+  <div id="login-screen">
+    <div class="login-time">
+      <div class="time" id="login-time">12:00</div>
+      <div class="date" id="login-date">January 1, 2026</div>
+    </div>
+    <div class="login-card">
+      <div class="login-avatar">U</div>
+      <h2 style="margin-bottom: 20px">vibecode</h2>
+      <input type="password" class="login-input" id="login-password" placeholder="Password" autofocus>
+      <button class="login-btn" id="login-btn">Sign In</button>
+      <div class="login-error" id="login-error"></div>
+    </div>
+  </div>
+  
+  <!-- Desktop -->
+  <div id="desktop"></div>
+  
+  <!-- Taskbar -->
+  <div id="taskbar">
+    <div style="display:flex;gap:4px">
+      <button class="taskbar-btn" id="start-btn" title="Start">⊞</button>
+    </div>
+    <div style="display:flex;gap:2px;flex:1;justify-content:center" id="taskbar-apps"></div>
+    <div style="display:flex;gap:4px">
+      <button class="taskbar-btn" id="theme-btn" title="Toggle Theme">🌙</button>
+      <button class="taskbar-btn" id="notif-btn" title="Notifications">🔔</button>
+    </div>
+  </div>
+  
+  <!-- Start Menu -->
+  <div id="start-menu">
+    <div class="start-search">
+      <input type="text" placeholder="Search apps..." id="start-search">
+    </div>
+    <div class="start-apps" id="start-apps"></div>
+    <div class="start-footer">
+      <div class="start-user">
+        <div class="start-user-avatar">U</div>
+        <span>vibecode</span>
+      </div>
+      <div class="start-actions">
+        <button title="Reboot" onclick="reboot()">🔄</button>
+        <button title="Shutdown" onclick="shutdown()">⏻</button>
+      </div>
+    </div>
+  </div>
+  
+  <!-- Windows Container -->
+  <div id="windows"></div>
+  
+  <!-- Context Menu -->
+  <div id="context-menu">
+    <div class="context-item" data-action="open-terminal">Open Terminal Here</div>
+    <div class="context-item" data-action="new-folder">New Folder</div>
+    <div class="context-item" data-action="new-file">New File</div>
+    <div class="context-separator"></div>
+    <div class="context-item" data-action="refresh">Refresh</div>
+    <div class="context-item" data-action="settings">Settings</div>
+  </div>
+  
+  <script src="/socket.io/socket.io.js"></script>
+  <script>
+    // ===== STATE =====
+    const socket = io();
+    let zIndex = 100;
+    let windows = {};
+    let focusedWindow = null;
+    let currentPath = '/home/vibecode';
+    let autoLogin = localStorage.getItem('vibecode-auto-login') === 'true';
+    let showBoot = localStorage.getItem('vibecode-show-boot') !== 'false';
+    let theme = localStorage.getItem('vibecode-theme') || 'dark';
+    let wallpaper = localStorage.getItem('vibecode-wallpaper');
+    let isLoggedIn = false;
+    
+    // ===== APPS CONFIG =====
+    const appConfigs = {
+      terminal: { title: 'Terminal', icon: '⌨️', width: 700, height: 460 },
+      files: { title: 'Files', icon: '📁', width: 720, height: 500 },
+      settings: { title: 'Settings', icon: '⚙️', width: 600, height: 480 },
+      calculator: { title: 'Calculator', icon: '🔢', width: 300, height: 420 },
+      taskmanager: { title: 'Task Manager', icon: '📊', width: 620, height: 440 },
+      assistant: { title: 'Assistant', icon: '🤖', width: 420, height: 520 },
+      vibecoder: { title: 'Vibe Coder', icon: '✨', width: 580, height: 480 },
+    };
+    
+    const startApps = [
+      { id: 'terminal', icon: '⌨️', name: 'Terminal' },
+      { id: 'files', icon: '📁', name: 'Files' },
+      { id: 'settings', icon: '⚙️', name: 'Settings' },
+      { id: 'calculator', icon: '🔢', name: 'Calculator' },
+      { id: 'taskmanager', icon: '📊', name: 'Task Manager' },
+      { id: 'assistant', icon: '🤖', name: 'Assistant' },
+      { id: 'vibecoder', icon: '✨', name: 'Vibe Coder' },
+    ];
+    
+    const desktopIcons = [
+      { id: 'terminal', icon: '⌨️', name: 'Terminal', x: 20, y: 20 },
+      { id: 'files', icon: '📁', name: 'Files', x: 20, y: 110 },
+      { id: 'settings', icon: '⚙️', name: 'Settings', x: 20, y: 200 },
+      { id: 'calculator', icon: '🔢', name: 'Calculator', x: 110, y: 20 },
+      { id: 'taskmanager', icon: '📊', name: 'Task Manager', x: 110, y: 110 },
+      { id: 'vibecoder', icon: '✨', name: 'Vibe Coder', x: 110, y: 200 },
+      { id: 'assistant', icon: '🤖', name: 'Assistant', x: 200, y: 20 },
+    ];
+    
+    // ===== BOOT SEQUENCE =====
+    async function boot() {
+      if (!showBoot) { showLogin(); return; }
+      
+      const bootScreen = document.getElementById('boot-screen');
+      const biosLines = [
+        { text: 'VibeCode BIOS v2.0', color: 'white' },
+        { text: 'Initializing CPU: VibeCode Core i9-14900K @ 5.8GHz ....... OK', color: 'ok' },
+        { text: 'Initializing Memory: 32768 MB DDR5 ............... OK', color: 'ok' },
+        { text: 'Initializing GPU: VibeCode RTX 5090 24GB VRAM ... OK', color: 'ok' },
+        { text: 'Detecting Storage: 2TB NVMe SSD ............. OK', color: 'ok' },
+        { text: 'Initializing USB Controllers ................ OK', color: 'ok' },
+        { text: 'Initializing Network: Intel AX211 WiFi 6E ...... OK', color: 'ok' },
+        { text: '', color: 'white' },
+        { text: 'Press DEL to enter setup... (skipped)', color: 'warn' },
+      ];
+      
+      for (const line of biosLines) {
+        bootScreen.innerHTML += `<div class="boot-line ${line.color}">${line.text}</div>`;
+        await sleep(150 + Math.random() * 150);
+      }
+      
+      await sleep(600);
+      
+      // GRUB
+      bootScreen.innerHTML = `<pre style="color:#fff">┌─────────────────────────────────────────────┐
+│  GNU GRUB  version 2.12                      │
+│                                             │
+│  *VibeCode OS  (Linux 6.8.0-vibecode)        │
+│    VibeCode OS  (recovery mode)               │
+│    Memory test (memtest86+)                   │
+│                                             │
+│  Use ↑↓ to select, ENTER to boot.             │
+└─────────────────────────────────────────────┘</pre>`;
+      await sleep(1500);
+      
+      // Kernel boot
+      bootScreen.innerHTML = '';
+      const kernelLines = [
+        { text: '[    0.000000] Linux version 6.8.0-vibecode (gcc 13.2.0) #1 SMP PREEMPT_DYNAMIC', color: 'white' },
+        { text: '[    0.012456] VibeCode Core i9-14900K CPU(s): 32 detected', color: 'system' },
+        { text: '[    0.045123] Memory: 32768MB RAM available', color: 'system' },
+        { text: '[    0.089234] ACPI: RSDP at 0x00000000000F0480', color: 'system' },
+        { text: '[    0.234567] usbcore: registered new device driver usb', color: 'system' },
+        { text: '[    0.345678] EXT4-fs: mounted filesystem with ordered data mode', color: 'system' },
+        { text: '[    0.456789] systemd[1]: Detected architecture x86-64.', color: 'system' },
+        { text: '[    0.567890] systemd[1]: Set hostname to vibecode.', color: 'system' },
+        { text: '[ OK ] Started System Logging Service.', color: 'ok' },
+        { text: '[ OK ] Started Network Manager.', color: 'ok' },
+        { text: '[ OK ] Reached target Graphical Interface.', color: 'ok' },
+      ];
+      
+      for (const line of kernelLines) {
+        bootScreen.innerHTML += `<div class="boot-line ${line.color}">${line.text}</div>`;
+        await sleep(80 + Math.random() * 80);
+      }
+      
+      await sleep(1200);
+      bootScreen.style.display = 'none';
+      localStorage.setItem('vibecode-show-boot', 'false');
+      showLogin();
+    }
+    
+    function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+    
+    // ===== LOGIN =====
+    function showLogin() {
+      const loginScreen = document.getElementById('login-screen');
+      loginScreen.classList.add('show');
+      
+      // Update time
+      updateLoginTime();
+      setInterval(updateLoginTime, 1000);
+    }
+    
+    function updateLoginTime() {
+      const now = new Date();
+      document.getElementById('login-time').textContent = now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+      document.getElementById('login-date').textContent = now.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+    }
+    
+    function handleLogin() {
+      const password = document.getElementById('login-password').value;
+      const errorEl = document.getElementById('login-error');
+      
+      if (password === 'vibecode' || password === '') {
+        isLoggedIn = true;
+        document.getElementById('login-screen').classList.remove('show');
+        showDesktop();
+      } else {
+        errorEl.textContent = 'Invalid password. Try: vibecode';
+      }
+    }
+    
+    document.getElementById('login-password').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') handleLogin();
+    });
+    document.getElementById('login-btn').addEventListener('click', handleLogin);
+    
+    // ===== DESKTOP =====
+    function showDesktop() {
+      const desktop = document.getElementById('desktop');
+      if (wallpaper) desktop.style.background = wallpaper;
+      
+      desktop.innerHTML = '';
+      desktopIcons.forEach(icon => {
+        const el = document.createElement('div');
+        el.className = 'desktop-icon';
+        el.style.left = icon.x + 'px';
+        el.style.top = icon.y + 'px';
+        el.dataset.appId = icon.id;
+        el.innerHTML = `<div class="icon">${icon.icon}</div><div class="label">${icon.name}</div>`;
+        el.onclick = () => app(icon.id);
+        desktop.appendChild(el);
+      });
+    }
+    
+    // ===== START MENU =====
+    function renderStartMenu() {
+      const container = document.getElementById('start-apps');
+      container.innerHTML = '';
+      startApps.forEach(app => {
+        const el = document.createElement('div');
+        el.className = 'start-app';
+        el.dataset.app = app.id;
+        el.innerHTML = `<div class="icon">${app.icon}</div><div class="label">${app.name}</div>`;
+        el.onclick = () => { app(app.id); document.getElementById('start-menu').classList.remove('show'); };
+        container.appendChild(el);
+      });
+    }
+    
+    document.getElementById('start-btn').onclick = () => {
+      document.getElementById('start-menu').classList.toggle('show');
+    };
+    
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('#start-menu') && !e.target.closest('#start-btn')) {
+        document.getElementById('start-menu').classList.remove('show');
+      }
+      if (!e.target.closest('#context-menu')) {
+        document.getElementById('context-menu').classList.remove('show');
+      }
+    });
+    
+    // ===== WINDOW MANAGEMENT =====
+    function app(appId) {
+      const config = appConfigs[appId];
+      if (!config) return;
+      
+      const winId = 'win-' + Date.now();
+      windows[winId] = appId;
+      
+      const win = document.createElement('div');
+      win.className = 'window';
+      win.id = winId;
+      win.style.left = (120 + Object.keys(windows).length * 30) + 'px';
+      win.style.top = (100 + Object.keys(windows).length * 30) + 'px';
+      win.style.width = config.width + 'px';
+      win.style.height = config.height + 'px';
+      win.style.zIndex = ++zIndex;
+      
+      let content = '';
+      switch (appId) {
+        case 'terminal': content = renderTerminal(winId); break;
+        case 'files': content = renderFiles(winId); break;
+        case 'settings': content = renderSettings(winId); break;
+        case 'calculator': content = renderCalculator(winId); break;
+        case 'taskmanager': content = renderTaskManager(winId); break;
+        case 'assistant': content = renderAssistant(winId); break;
+        case 'vibecoder': content = renderVibeCoder(winId); break;
+      }
+      
+      win.innerHTML = `
+        <div class="window-titlebar">
+          <span class="window-title"><span class="icon">${config.icon}</span>${config.title}</span>
+          <div class="window-controls">
+            <button class="window-btn" onclick="windowMinimize('${winId}')">─</button>
+            <button class="window-btn" onclick="windowMaximize('${winId}')">□</button>
+            <button class="window-btn close" onclick="windowClose('${winId}')">✕</button>
+          </div>
+        </div>
+        <div class="window-content">${content}</div>
+      `;
+      
+      document.getElementById('windows').appendChild(win);
+      addTaskbarApp(appId, winId);
+      focusWindow(winId);
+      
+      // Post-app initialization
+      if (appId === 'terminal') initTerminal(winId);
+      if (appId === 'files') loadFiles(winId);
+    }
+    
+    function windowClose(winId) {
+      const win = document.getElementById(winId);
+      if (win) win.remove();
+      
+      const taskbarApp = document.querySelector(`[data-win-id="${winId}"]`);
+      if (taskbarApp) taskbarApp.remove();
+      
+      delete windows[winId];
+    }
+    
+    function windowMinimize(winId) {
+      document.getElementById(winId).classList.add('minimized');
+      const taskbarApp = document.querySelector(`[data-win-id="${winId}"]`);
+      if (taskbarApp) taskbarApp.classList.add('open');
+    }
+    
+    function windowMaximize(winId) {
+      document.getElementById(winId).classList.toggle('maximized');
+    }
+    
+    function focusWindow(winId) {
+      const win = document.getElementById(winId);
+      if (win) {
+        win.style.zIndex = ++zIndex;
+        win.classList.remove('minimized');
+        
+        // Update taskbar
+        document.querySelectorAll('.taskbar-app').forEach(el => el.classList.remove('active'));
+        const taskbarApp = document.querySelector(`[data-win-id="${winId}"]`);
+        if (taskbarApp) taskbarApp.classList.add('active');
+      }
+    }
+    
+    // Titlebar dragging
+    document.addEventListener('mousedown', (e) => {
+      const titlebar = e.target.closest('.window-titlebar');
+      if (!titlebar) return;
+      
+      const win = titlebar.parentElement;
+      if (e.target.closest('.window-btn')) return;
+      
+      focusWindow(win.id);
+      
+      let dragging = true;
+      const startX = e.clientX - win.offsetLeft;
+      const startY = e.clientY - win.offsetTop;
+      
+      const onMove = (ev) => {
+        if (!dragging) return;
+        win.style.left = (ev.clientX - startX) + 'px';
+        win.style.top = (ev.clientY - startY) + 'px';
+      };
+      
+      const onUp = () => {
+        dragging = false;
+        document.removeEventListener('mousemove', onMove);
+        document.removeEventListener('mouseup', onUp);
+      };
+      
+      document.addEventListener('mousemove', onMove);
+      document.addEventListener('mouseup', onUp);
+    });
+    
+    // ===== TASKBAR =====
+    function addTaskbarApp(appId, winId) {
+      const config = appConfigs[appId];
+      const container = document.getElementById('taskbar-apps');
+      const btn = document.createElement('div');
+      btn.className = 'taskbar-app';
+      btn.dataset.winId = winId;
+      btn.innerHTML = `<div class="icon">${config.icon}</div><div class="dot"></div>`;
+      btn.onclick = () => {
+        const win = document.getElementById(winId);
+        if (win.classList.contains('minimized')) {
+          win.classList.remove('minimized');
+          focusWindow(winId);
+        } else if (document.activeElement?.closest(`#${winId}`)) {
+          windowMinimize(winId);
+        } else {
+          focusWindow(winId);
+        }
+      };
+      container.appendChild(btn);
+    }
+    
+    // ===== TERMINAL =====
+    function renderTerminal(winId) {
+      return `<div class="terminal" id="${winId}-term"></div>`;
+    }
+    
+    function initTerminal(winId) {
+      const term = document.getElementById(winId + '-term');
+      const history = [];
+      let historyIndex = -1;
+      
+      // Welcome message
+      term.innerHTML = `<pre class="terminal-output" style="color:#a6e3a1">       .--.          user@vibecode
+      |o_o |         ----------------
+      |:_/ |         OS: VibeCode OS 1.0.0 x86_64
+     //   \\ \\        Host: Web Desktop
+    (|     | )       Kernel: 6.8.0-vibecode
+   /'\\_   _/\`\\       Uptime: 0 hours, 0 mins
+   \\___)=(___/       Shell: bash 5.2.21
+
+Welcome to VibeCode OS Terminal!
+Type "help" for available commands.</pre><br>`;
+      
+      term.innerHTML += `<div class="terminal-input">
+        <span class="prompt-user">vibecode@vibecode</span>:<span class="prompt-path">~</span><span class="prompt-char">$ </span>
+        <input type="text" id="${winId}-input" autofocus>
+      </div>`;
+      
+      const input = document.getElementById(winId + '-input');
+      input.focus();
+      
+      input.onkeydown = (e) => {
+        if (e.key === 'Enter') {
+          const cmd = input.value.trim();
+          if (cmd) {
+            history.push(cmd);
+            historyIndex = history.length;
+            
+            // Show command in output
+            const outputLine = document.createElement('div');
+            outputLine.className = 'terminal-output';
+            outputLine.innerHTML = `<span class="prompt-user">vibecode@vibecode</span>:<span class="prompt-path">~</span><span class="prompt-char">$ </span>${cmd}`;
+            term.insertBefore(outputLine, term.querySelector('.terminal-input'));
+            
+            socket.emit('input', cmd);
+          }
+          input.value = '';
+        } else if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          if (historyIndex > 0) {
+            historyIndex--;
+            input.value = history[historyIndex];
+          }
+        } else if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          if (historyIndex < history.length - 1) {
+            historyIndex++;
+            input.value = history[historyIndex];
+          }
+        }
+      };
+      
+      socket.on('output', (data) => {
+        const outputLine = document.createElement('pre');
+        outputLine.className = 'terminal-output';
+        outputLine.textContent = data;
+        term.insertBefore(outputLine, term.querySelector('.terminal-input'));
+        term.scrollTop = term.scrollHeight;
+      });
+      
+      socket.on('prompt', (path) => {
+        const pathEl = term.querySelector('.prompt-path');
+        if (pathEl) pathEl.textContent = path;
+        term.scrollTop = term.scrollHeight;
+      });
+    }
+    
+    // ===== FILES =====
+    function renderFiles(winId) {
+      return `<div class="file-toolbar">
+        <button onclick="fileGoUp('${winId}')">↑</button>
+        <button onclick="fileGoBack('${winId}')">←</button>
+        <button onclick="fileGoForward('${winId}')">→</button>
+      </div>
+      <div class="file-path" id="${winId}-path">/home/vibecode</div>
+      <div style="display:flex;height:calc(100% - 70px)">
+        <div class="file-sidebar">
+          <div class="file-sidebar-section">
+            <div class="file-sidebar-section-title">Places</div>
+            <div class="file-sidebar-item" onclick="fileNavigate('${winId}', '/home/vibecode/Desktop')"><span class="icon">🖥️</span> Desktop</div>
+            <div class="file-sidebar-item" onclick="fileNavigate('${winId}', '/home/vibecode/Documents')"><span class="icon">📁</span> Documents</div>
+            <div class="file-sidebar-item" onclick="fileNavigate('${winId}', '/home/vibecode/Downloads')"><span class="icon">⬇️</span> Downloads</div>
+            <div class="file-sidebar-item" onclick="fileNavigate('${winId}', '/home/vibecode/Pictures')"><span class="icon">🖼️</span> Pictures</div>
+          </div>
+        </div>
+        <div class="file-main" id="${winId}-files"></div>
+      </div>`;
+    }
+    
+    function loadFiles(winId) {
+      const path = currentPath;
+      document.getElementById(winId + '-path').textContent = path;
+      socket.emit('files', path);
+    }
+    
+    socket.on('files', (items) => {
+      const container = document.getElementById(Object.keys(windows).find(id => id.includes('win-') && document.getElementById(id + '-files')) + '-files');
+      if (!container) return;
+      
+      container.innerHTML = items.map(item => `
+        <div class="file-item" ondblclick="${item.type === 'directory' ? `fileNavigate('current', '${item.name}')` : `fileOpen('${item.name}')`}">
+          <div class="icon">${item.type === 'directory' ? '📁' : '📄'}</div>
+          <div class="name">${item.name}</div>
+          <div class="size">${item.size > 0 ? item.size + ' B' : ''}</div>
+          <div class="date">${new Date(item.modified).toLocaleDateString()}</div>
+        </div>
+      `).join('');
+    });
+    
+    function fileNavigate(winId, path) {
+      currentPath = path;
+      socket.emit('files', path);
+    }
+    
+    // ===== CALCULATOR =====
+    let calcDisplay = '0';
+    let calcFirst = null;
+    let calcOp = null;
+    
+    function renderCalculator(winId) {
+      return `<div class="calc-display" id="${winId}-display">0</div>
+      <div class="calc-grid">
+        <button class="calc-btn" onclick="calc('${winId}', 'C')">C</button>
+        <button class="calc-btn" onclick="calc('${winId}', '±')">±</button>
+        <button class="calc-btn" onclick="calc('${winId}', '%')">%</button>
+        <button class="calc-btn operator" onclick="calc('${winId}', '/')">÷</button>
+        <button class="calc-btn" onclick="calc('${winId}', '7')">7</button>
+        <button class="calc-btn" onclick="calc('${winId}', '8')">8</button>
+        <button class="calc-btn" onclick="calc('${winId}', '9')">9</button>
+        <button class="calc-btn operator" onclick="calc('${winId}', '*')">×</button>
+        <button class="calc-btn" onclick="calc('${winId}', '4')">4</button>
+        <button class="calc-btn" onclick="calc('${winId}', '5')">5</button>
+        <button class="calc-btn" onclick="calc('${winId}', '6')">6</button>
+        <button class="calc-btn operator" onclick="calc('${winId}', '-')">−</button>
+        <button class="calc-btn" onclick="calc('${winId}', '1')">1</button>
+        <button class="calc-btn" onclick="calc('${winId}', '2')">2</button>
+        <button class="calc-btn" onclick="calc('${winId}', '3')">3</button>
+        <button class="calc-btn operator" onclick="calc('${winId}', '+')">+</button>
+        <button class="calc-btn" onclick="calc('${winId}', '0')">0</button>
+        <button class="calc-btn" onclick="calc('${winId}', '.')">.</button>
+        <button class="calc-btn operator" onclick="calc('${winId}', '=')">=</button>
+      </div>`;
+    }
+    
+    function calc(winId, val) {
+      const display = document.getElementById(winId + '-display');
+      if (!display) return;
+      
+      if (val === 'C') { calcDisplay = '0'; calcFirst = null; calcOp = null; }
+      else if (val === '±') { calcDisplay = String(-parseFloat(calcDisplay)); }
+      else if (val === '%') { calcDisplay = String(parseFloat(calcDisplay) / 100); }
+      else if (['+', '-', '*', '/'].includes(val)) { calcFirst = parseFloat(calcDisplay); calcOp = val; calcDisplay = '0'; }
+      else if (val === '=' && calcOp) {
+        const second = parseFloat(calcDisplay);
+        if (calcOp === '+') calcDisplay = String(calcFirst + second);
+        else if (calcOp === '-') calcDisplay = String(calcFirst - second);
+        else if (calcOp === '*') calcDisplay = String(calcFirst * second);
+        else if (calcOp === '/' && second !== 0) calcDisplay = String(calcFirst / second);
+        calcFirst = null; calcOp = null;
+      }
+      else if (!isNaN(val) || val === '.') { calcDisplay = calcDisplay === '0' ? val : calcDisplay + val; }
+      
+      display.textContent = calcDisplay;
+    }
+    
+    // ===== SETTINGS =====
+    function renderSettings(winId) {
+      return `<div class="settings">
+        <div class="settings-tabs">
+          <div class="settings-tab active" onclick="settingsTab('${winId}', 'system')">System</div>
+          <div class="settings-tab" onclick="settingsTab('${winId}', 'appearance')">Appearance</div>
+          <div class="settings-tab" onclick="settingsTab('${winId}', 'about')">About</div>
+        </div>
+        <div class="settings-content" id="${winId}-content">
+          <div class="settings-section">
+            <div class="settings-section-title">System Information</div>
+            <div class="settings-row"><span class="settings-label">CPU</span><span class="settings-value">VibeCode i9-14900K</span></div>
+            <div class="settings-row"><span class="settings-label">Memory</span><span class="settings-value">32 GB DDR5</span></div>
+            <div class="settings-row"><span class="settings-label">Storage</span><span class="settings-value">2 TB NVMe</span></div>
+            <div class="settings-row"><span class="settings-label">Kernel</span><span class="settings-value">6.8.0-vibecode</span></div>
+          </div>
+          <div class="settings-section">
+            <div class="settings-section-title">Login Settings</div>
+            <div class="settings-row">
+              <span class="settings-label">Auto-login</span>
+              <input type="checkbox" id="auto-login-toggle" ${autoLogin ? 'checked' : ''} onchange="toggleAutoLogin()">
+            </div>
+          </div>
+          <button class="settings-btn danger" onclick="reboot()">Reboot System</button>
+        </div>
+      </div>`;
+    }
+    
+    function settingsTab(winId, tab) {
+      const tabs = document.querySelectorAll(`#${winId} .settings-tab`);
+      tabs.forEach(t => t.classList.remove('active'));
+      event.target.classList.add('active');
+    }
+    
+    function toggleAutoLogin() {
+      autoLogin = document.getElementById('auto-login-toggle').checked;
+      localStorage.setItem('vibecode-auto-login', autoLogin);
+    }
+    
+    // ===== TASK MANAGER =====
+    function renderTaskManager(winId) {
+      return `<div class="tm-tabs">
+        <div class="tm-tab active">Processes</div>
+        <div class="tm-tab">Performance</div>
+      </div>
+      <div class="tm-table">
+        <table style="width:100%">
+          <thead><tr><th>PID</th><th>User</th><th>CPU</th><th>Memory</th><th>Command</th></tr></thead>
+          <tbody>
+            <tr><td>1</td><td>root</td><td>0.0</td><td>0.1</td><td>systemd</td></tr>
+            <tr><td>512</td><td>root</td><td>0.0</td><td>0.2</td><td>systemd-journald</td></tr>
+            <tr><td>700</td><td>vibecode</td><td>0.1</td><td>0.5</td><td>web-desktop</td></tr>
+            <tr><td>800</td><td>vibecode</td><td>5.2</td><td>2.1</td><td>chrome</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div style="padding:16px">
+        <h4>Performance</h4>
+        <div style="margin-top:12px">CPU Usage</div>
+        <div class="tm-bar" style="margin-top:4px"><div class="tm-bar-fill" style="width:12%"></div></div>
+        <div style="margin-top:12px">Memory: 16384 MB / 32768 MB</div>
+        <div class="tm-bar" style="margin-top:4px"><div class="tm-bar-fill" style="width:50%"></div></div>
+      </div>`;
+    }
+    
+    // ===== ASSISTANT =====
+    function renderAssistant(winId) {
+      return `<div style="display:flex;flex-direction:column;height:100%">
+        <div class="assistant-messages" id="${winId}-messages">
+          <div class="assistant-message assistant">
+            Hello! I'm your VibeCode Assistant. I can help you with:<br><br>
+            • Questions about the OS<br>
+            • Using terminal commands<br>
+            • Creating apps with Vibe Coder<br>
+            • Troubleshooting issues<br><br>
+            What would you like help with?
+          </div>
+        </div>
+        <div class="assistant-input">
+          <input type="text" id="${winId}-input" placeholder="Type a message...">
+          <button onclick="sendMessage('${winId}')">Send</button>
+        </div>
+      </div>`;
+    }
+    
+    function sendMessage(winId) {
+      const input = document.getElementById(winId + '-input');
+      const messages = document.getElementById(winId + '-messages');
+      const msg = input.value.trim();
+      if (!msg) return;
+      
+      messages.innerHTML += `<div class="assistant-message user">${msg}</div>`;
+      
+      // Typing indicator
+      const typing = document.createElement('div');
+      typing.className = 'typing-indicator';
+      typing.innerHTML = '<span></span><span></span>';
+      messages.appendChild(typing);
+      messages.scrollTop = messages.scrollHeight;
+      
+      input.value = '';
+      
+      setTimeout(() => {
+        typing.remove();
+        messages.innerHTML += `<div class="assistant-message assistant">${getAIResponse(msg)}</div>`;
+        messages.scrollTop = messages.scrollHeight;
+      }, 1000);
+    }
+    
+    function getAIResponse(msg) {
+      msg = msg.toLowerCase();
+      if (msg.includes('help')) return 'I can help you with:<br>• Terminal: ls, cd, mkdir, touch, cat, and more<br>• Apps: Files, Calculator, Settings<br>• Customization: Theme and wallpapers<br><br>What would you like to know?';
+      if (msg.includes('terminal') || msg.includes('command')) return 'Terminal commands include:<br>• ls, cd, pwd - navigation<br>• mkdir, touch, cat, rm - file ops<br>• neofetch - system info<br>• help - all commands<br><br>Type "help" in terminal for full list.';
+      if (msg.includes('app')) return 'VibeCode has built-in apps: Terminal, Files, Calculator, Settings, Task Manager, Vibe Coder, and Assistant.<br>Open them from the desktop or Start menu.';
+      if (msg.includes('theme') || msg.includes('wallpaper')) return 'Go to Settings → Appearance to change theme or wallpaper. There are 10 gradient wallpapers to choose from!';
+      return 'Thanks for your message! I can help you learn about VibeCode OS, terminal commands, and using the built-in apps. What would you like to know?';
+    }
+    
+    // ===== VIBE CODER =====
+    function renderVibeCoder(winId) {
+      return `<div style="padding:20px">
+        <h3 style="margin-bottom:16px">✨ Vibe Coder</h3>
+        <p style="color:var(--text-secondary);margin-bottom:12px;font-size:13px">Describe an app you want to create:</p>
+        <textarea class="vibe-input" id="${winId}-input" placeholder="e.g., 'Make a todo list app with checkboxes'"></textarea>
+        <div class="vibe-templates">
+          <button class="vibe-template" onclick="setVibeTemplate('${winId}', 'todo')">Todo App</button>
+          <button class="vibe-template" onclick="setVibeTemplate('${winId}', 'counter')">Counter</button>
+          <button class="vibe-template" onclick="setVibeTemplate('${winId}', 'notes')">Notes</button>
+          <button class="vibe-template" onclick="setVibeTemplate('${winId}', 'timer')">Timer</button>
+        </div>
+        <button class="vibe-generate" id="${winId}-generate" onclick="generateApp('${winId}')">Generate App</button>
+        <div class="vibe-output" id="${winId}-output" style="margin-top:16px;display:none"></div>
+      </div>`;
+    }
+    
+    function setVibeTemplate(winId, template) {
+      const templates = { todo: 'Make a todo list app with checkboxes', counter: 'Make a counter app with + and - buttons', notes: 'Make a notes app', timer: 'Make a countdown timer' };
+      document.getElementById(winId + '-input').value = templates[template];
+    }
+    
+    function generateApp(winId) {
+      const input = document.getElementById(winId + '-input').value;
+      const output = document.getElementById(winId + '-output');
+      const btn = document.getElementById(winId + '-generate');
+      
+      btn.disabled = true;
+      btn.textContent = 'Generating...';
+      
+      setTimeout(() => {
+        const appCode = `// Generated: ${input}\nimport React, { useState } from 'react';\n\nexport default function GeneratedApp() {\n  // Your app code here\n  return <div>App generated!</div>;\n}`;
+        
+        output.textContent = appCode;
+        output.style.display = 'block';
+        btn.disabled = false;
+        btn.textContent = 'Generate App';
+      }, 1500);
+    }
+    
+    // ===== THEME & ACTIONS =====
+    document.getElementById('theme-btn').onclick = () => {
+      theme = theme === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', theme);
+      localStorage.setItem('vibecode-theme', theme);
+    };
+    
+    document.getElementById('notif-btn').onclick = () => {
+      app('taskmanager');
+    };
+    
+    function reboot() {
+      location.reload();
+    }
+    
+    function shutdown() {
+      document.body.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;height:100vh;background:#000;color:#fff"><div>System halted. Refresh to restart.</div></div>';
+    }
+    
+    // ===== CONTEXT MENU =====
+    document.getElementById('desktop').oncontextmenu = (e) => {
+      e.preventDefault();
+      const menu = document.getElementById('context-menu');
+      menu.style.left = e.clientX + 'px';
+      menu.style.top = e.clientY + 'px';
+      menu.classList.add('show');
+    };
+    
+    document.querySelectorAll('.context-item').forEach(item => {
+      item.onclick = () => {
+        const action = item.dataset.action;
+        if (action === 'open-terminal') app('terminal');
+        if (action === 'settings') app('settings');
+        if (action === 'refresh') location.reload();
+      };
+    });
+    
+    // ===== INITIALIZE =====
+    if (showBoot) {
+      boot();
+    } else if (isLoggedIn || autoLogin) {
+      showDesktop();
+      showLogin();
+    }
+    
+    renderStartMenu();
+    
+    // Listen for socket events
+    socket.on('connect', () => console.log('Connected'));
+  </script>
+</body>
+</html>

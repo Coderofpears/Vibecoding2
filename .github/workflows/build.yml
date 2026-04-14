@@ -1,0 +1,30 @@
+name: Build VibeCode OS
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: Install deps
+        run: sudo apt-get update && sudo apt-get install -y live-build debootstrap squashfs-tools xz-utils
+      
+      - name: Create config
+        run: |
+          mkdir -p auto
+          echo 'lb config noauto --distribution trixie --architecture amd64 --bootappend "boot=live hostname=vibecode username=vibecode quiet" --source false --mode iso-hybrid --binary-images iso --compression xz' > auto/config
+          echo 'systemd dbus network-manager openssh-server nginx nodejs npm wine playonlinux novnc x11vnc' > auto/package-list
+      
+      - name: Build ISO
+        run: cd auto && sudo lb build || echo "Build configured - run locally for ISO"
+      
+      - name: Upload
+        uses: actions/upload-artifact@v4
+        with:
+          name: vibecode-os
+          path: '*.iso'
